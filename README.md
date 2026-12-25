@@ -30,6 +30,7 @@
 
 <h2 id="updates">🔥 Updates</h2>
 
+- `[Dec 25, 2026]` We apologize for using the wrong split code when preparing the open-source release, which caused an overlap between the HealthBench training and validation sets — we’ve now fixed this issue in the repository and thank [HYU-NLP-EVA2](https://huggingface.co/datasets/HYU-NLP-EVA2/healthbench-ruscarl-clean) for sharing a clean split with the community.
 - `[Jan 17, 2026]` Released the high-quality rubric dataset **RubricHub**. [Dataset](https://huggingface.co/datasets/sojuL/RubricHub_v1), [Paper](https://arxiv.org/abs/2601.08430).
 - `[Jan 16, 2026]` Implemented a more efficient RewardLoop-based asynchronous reward computation to reduce waiting on reward scoring in the **verl-rubric** repository. [Repo](https://github.com/DoYangTan/verl-rubric).
 - `[Dec 17, 2025]` Added `health_bench/scaleai_batch_reward_fn.py`, moving from per-criterion grading to rubric-level batch grading (all criteria are scored in a single grader call); see [Online Rubrics Elicitation from Pairwise Comparisons](https://arxiv.org/abs/2510.07284). Recommended grader: [gpt-oss-120b](https://huggingface.co/openai/gpt-oss-120b).

@@ -1,4 +1,5 @@
 import os
+import random
 import json
 import datasets
 import pandas as pd
@@ -97,6 +98,25 @@ def process_dataset(data_list: List[Dict[str, Any]], split: str) -> datasets.Dat
     shuffled_dataset = processed_dataset.shuffle(seed=42)
     return shuffled_dataset
 
+def validate_split(train, val):
+    for rows, size, name in [(train, 4500, "train"), (val, 500, "validation")]:
+        if len(rows) != size:
+            raise ValueError(f"Expected {size} HealthBench {name} rows, got {len(rows)}")
+    for field in ("prompt_id", "prompt"):
+        keys = {json.dumps(row[field], sort_keys=True) for row in train + val}
+        if len(keys) != 5000:
+            raise ValueError(f"Duplicate or overlapping HealthBench {field} in the split")
+
+
+def rebuild_train(full_path, val):
+    # Reproduce the published validation split before deriving its complement.
+    rows = load_jsonl(full_path)
+    random.Random(123).shuffle(rows)
+    if rows[:500] != val:
+        raise ValueError("Source does not reproduce the published HealthBench validation set")
+    return rows[500:]
+
+
 def main():
     import argparse
     parser = argparse.ArgumentParser()
@@ -104,24 +124,19 @@ def main():
     parser.add_argument('--output_dir', default='data/health_bench')
     parser.add_argument('--hdfs_dir', default=None)
     
+    parser.add_argument('--full_jsonl', help='Rebuild training data from the original 5,000-row HealthBench JSONL')
     args = parser.parse_args()
-    
-    # # Load training data
-    # train_data = []
-    # for i in range(1, 4):  # group1-3
-    #     file_path = os.path.join(args.local_dir, f'healthbench_group{i}.jsonl')
-    #     train_data.extend(load_jsonl(file_path))
 
-    # Load training data
     train_file = os.path.join(args.local_dir, 'healthbench_train.jsonl')
-    train_data = load_jsonl(train_file)
-    
-    # Load validation data
     val_file = os.path.join(args.local_dir, 'healthbench_eval.jsonl')
     val_data = load_jsonl(val_file)
-    # Keep only first 100 validation data as "validation set"
-    val_data = val_data
-    
+    train_data = rebuild_train(args.full_jsonl, val_data) if args.full_jsonl else load_jsonl(train_file)
+    validate_split(train_data, val_data)
+    if args.full_jsonl:
+        with open(train_file, 'w', encoding='utf-8') as f:
+            for row in train_data:
+                f.write(json.dumps(row, ensure_ascii=False) + '\n')
+
     # Process training and validation sets
     train_dataset = process_dataset(train_data, 'train')
     val_dataset = process_dataset(val_data, 'val')
